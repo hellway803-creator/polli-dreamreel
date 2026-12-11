@@ -53,16 +53,16 @@ Repeat it verbatim in every image prompt. Do not let the storyboard model
 - `openai/gpt-5.4-nano` is a good default for strict-JSON storyboards.
 - `tongyi-mai/z-image-turbo` is fast and cheap; `black-forest-labs/flux.1-schnell`
   is the automatic fallback.
-- `openai/tts-1` with `nova` is a reliable, inexpensive narrator.
-- For multilingual narration, try
-  `elevenlabs/eleven-multilingual-v2 --voice rachel`.
-- `elevenlabs/music-v2` with `--instrumental --duration 30` makes the theme.
-  Pass `--no-music` when you only need the story.
+- `openai/tts-1` with `nova` is a reliable, inexpensive narrator. The other
+  voices (`alloy`, `echo`, `fable`, `onyx`, `shimmer`) are free too.
+- Music and sound-effect models on Pollinations are paid-only today, so the
+  skill never calls one. Drop your own `audio/theme.mp3` into the output if you
+  want a soundtrack.
 
 ## Publishing checklist
 
 - [ ] `player.html` opens over HTTP, not `file://`.
 - [ ] The first frame is legible as a thumbnail.
 - [ ] Narration is audible on phone speakers.
-- [ ] The theme is quiet enough to sit under the voice.
+- [ ] If you added a theme, it sits quietly under the voice.
 - [ ] `story.md` credits Pollinations.

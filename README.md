@@ -7,8 +7,8 @@ Turn one sentence into a narrated, illustrated mini-film.
 `polli-dreamreel` is an [Agent Skill](https://agentskills.io) for coding agents
 such as Claude Code, Codex, Cursor and Windsurf. It writes a storyboard, keeps a
 character and visual style consistent across every frame, records narration,
-adds an optional instrumental theme, and builds a browser player — all through
-the [`polli` CLI](https://www.npmjs.com/package/@pollinations/cli), so the user
+and builds a browser player — all through the
+[`polli` CLI](https://www.npmjs.com/package/@pollinations/cli), so the user
 spends from their own Pollinations balance.
 
 ![Polli Dreamreel player](screenshot.png)
@@ -41,12 +41,12 @@ dreamreel-out/
   manifest.json
   scenes/scene-01.jpg ... scene-05.jpg
   audio/scene-01.mp3 ... scene-05.mp3
-  audio/theme.mp3
+  audio/theme.mp3     # optional: drop in your own 30s soundtrack
 ```
 
 The player is a single static HTML file. It plays each frame with its own
-narration clip, loops the theme quietly underneath, and supports keyboard
-navigation. No ffmpeg, no server, no build step.
+narration clip, supports keyboard navigation, and loops `audio/theme.mp3` if you
+add one. No ffmpeg, no server, no build step.
 
 ## Why it feels like one film
 
@@ -71,20 +71,17 @@ same identity and palette every time.
 --image-model <id>   default tongyi-mai/z-image-turbo
 --tts-model <id>     default openai/tts-1
 --voice <name>       default nova
---music-model <id>   default elevenlabs/music-v2
---music              add a 30s soundtrack (paid balance)
 --no-audio           skip narration
---no-music           skip soundtrack (default)
 --dry-run            print the plan, spend nothing
 --json               machine-readable result
 ```
 
 ## Cost
 
-A five-scene reel is a few cents with the default models. Music is off by
-default because the music models bill against **paid balance**; a key that only
-spends Quest balance will refuse them. Add `--music` if your key allows paid
-balance. Check your spend with `polli usage --history`.
+A five-scene reel is a few cents with the default free models. Music and
+sound-effect models on Pollinations currently bill against **paid balance**, so
+the skill never calls one; add your own `audio/theme.mp3` if you want a
+soundtrack. Check your spend with `polli usage --history`.
 
 ## Publish
 

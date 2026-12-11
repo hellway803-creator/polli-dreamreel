@@ -1,14 +1,14 @@
 ---
 name: polli-dreamreel
-description: Turn a one-line idea into a narrated, illustrated mini-film with Pollinations. Use when the user asks for a dream reel, storyboard, illustrated story, micro-film, comic-style sequence, or a multi-scene creative pack with generated images, narration, music and a browser player.
+description: Turn a one-line idea into a narrated, illustrated mini-film with Pollinations. Use when the user asks for a dream reel, storyboard, illustrated story, micro-film, comic-style sequence, or a multi-scene creative pack with generated images, narration and a browser player.
 allowed-tools: Bash(polli *), Bash(node *), Bash(python3 -m http.server *)
 ---
 
 # Polli Dreamreel
 
 Turn a single sentence into a short, shareable film: a coherent storyboard, a
-consistent set of cinematic frames, spoken narration, an optional instrumental
-theme, and a self-contained `player.html` that plays the whole thing.
+consistent set of cinematic frames, spoken narration, and a self-contained
+`player.html` that plays the whole thing.
 
 The skill is deliberately **one command**. It uses the `polli` CLI for every
 model call, so the person running it signs in with Pollinations and spends from
@@ -56,17 +56,18 @@ echo "a street cat rides a paper boat through flooded neon streets" \
 
 ```
 dreamreel-out/
-  player.html          # the film: frames + narration + music, no build step
+  player.html          # the film: frames + narration, no build step
   story.md             # title, logline, scene text and image prompts
   manifest.json        # machine-readable metadata
   scenes/scene-01.jpg  # one frame per scene
   audio/scene-01.mp3   # narration per scene
-  audio/theme.mp3      # optional 30s theme (with --music)
+  audio/theme.mp3      # optional: drop in your own 30s soundtrack
 ```
 
 The player is a single HTML file with no external JavaScript. It autoplays the
-narration scene by scene, loops the theme quietly under the voice, supports
-`←`/`→`, space to pause, and `f` for fullscreen.
+narration scene by scene, supports `←`/`→`, space to pause, and `f` for
+fullscreen. If `audio/theme.mp3` exists, the player loops it quietly under the
+voice.
 
 ## Options
 
@@ -81,10 +82,7 @@ narration scene by scene, loops the theme quietly under the voice, supports
 | `--image-model <id>` | `tongyi-mai/z-image-turbo` | Frame model. |
 | `--tts-model <id>` | `openai/tts-1` | Narration model. |
 | `--voice <name>` | `nova` | Narration voice. |
-| `--music-model <id>` | `elevenlabs/music-v2` | Soundtrack model. |
-| `--music` | off | Add a 30-second soundtrack. Music models bill against paid balance; Quest-only keys may be refused. |
 | `--no-audio` | off | Skip narration. |
-| `--no-music` | default | Skip the soundtrack. |
 | `--dry-run` | off | Print the storyboard prompt and plan; spend nothing. |
 | `--json` | off | Machine-readable result on stdout. |
 
@@ -97,13 +95,14 @@ narration scene by scene, loops the theme quietly under the voice, supports
 3. The script generates a 1280×720 frame per scene with the image model.
 4. Each narration line is synthesized to its own MP3, so the player can stay in
    sync without a timeline editor.
-5. When `--music` is set, a 30-second instrumental theme is generated and
-   looped at low volume; it ducks under the voice.
+5. If you drop a 30-second `audio/theme.mp3` into the output, the player loops
+   it at low volume and ducks it under the voice. The script never generates a
+   soundtrack, so the default pipeline only uses free models.
 6. The script writes `player.html`, `story.md` and `manifest.json`. No ffmpeg,
    no database, no build step.
 
 The script retries an image once on a fallback model and degrades gracefully:
-if narration or music fails, the film still plays with captions and frames.
+if narration fails, the film still plays with captions and frames.
 
 ## Requirements
 
@@ -115,9 +114,10 @@ if narration or music fails, the film still plays with captions and frames.
 The default image model is cheap and fast; a five-scene reel usually costs a
 few cents. Check `polli usage --history` after a run.
 
-Music is **off by default** because the music models bill against paid balance;
-a key that only spends Quest balance will refuse them. Add `--music` only when
-the key has paid balance enabled.
+The default pipeline uses only free models. Music and sound-effect models on
+Pollinations currently bill against paid balance, so the skill does not set one
+as a default and never calls one. To add a soundtrack, drop your own
+`audio/theme.mp3` into the output; no paid model is required.
 
 ## Publishing
 
@@ -138,9 +138,9 @@ Or host it anywhere that serves static files. The player only needs the
   shell.
 - **A scene image fails** — the script writes a caption placeholder and keeps
   going; rerun just that scene by generating again with the same idea.
-- **Narration is silent** — some voices belong to specific models. Try
-  `--tts-model elevenlabs/eleven-multilingual-v2 --voice rachel`, or check
-  `polli models --type audio --voices`.
+- **Narration is silent** — try another voice from `openai/tts-1` (`alloy`,
+  `echo`, `fable`, `onyx`, `shimmer`), or run `polli models --type audio
+  --voices` to list what your key can use.
 - **Player shows a blank frame** — serve the folder over HTTP; opening
   `player.html` via `file://` can block media loading in some browsers.
 

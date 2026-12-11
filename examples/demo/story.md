@@ -58,4 +58,4 @@
 
 ---
 
-Made with [Pollinations](https://pollinations.ai). The images, narration and music were generated through the `polli` CLI and are stored next to this file.
+Made with [Pollinations](https://pollinations.ai). The images and narration were generated through the `polli` CLI and are stored next to this file. Drop `audio/theme.mp3` in this folder to loop your own soundtrack.

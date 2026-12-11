@@ -21,8 +21,8 @@ const VERSION = "1.0.0";
 const HELP = `polli-dreamreel v${VERSION}
 
 Turn a one-line idea into a narrated, illustrated mini-film you can play in a
-browser. Storyboard (text) -> consistent images -> narration -> optional music
--> a self-contained player.html.
+browser. Storyboard (text) -> consistent images -> narration -> a
+self-contained player.html.
 
 Usage:
   node scripts/dreamreel.mjs --idea "a lighthouse keeper finds a galaxy" [options]
@@ -38,8 +38,6 @@ Options:
   --image-model <id>   Image model (default: tongyi-mai/z-image-turbo).
   --tts-model <id>     Narration model (default: openai/tts-1).
   --voice <name>       Narration voice (default: nova).
-  --music-model <id>   Music model (default: elevenlabs/music-v2).
-  --music              Add a 30s soundtrack (paid balance; off by default).
   --no-audio           Skip narration.
   --dry-run            Print the plan without spending anything.
   --json               Machine-readable result on stdout.
@@ -48,7 +46,7 @@ Options:
 Examples:
   node scripts/dreamreel.mjs --idea "a tiny dragon opens a tea shop" --scenes 4
   node scripts/dreamreel.mjs --idea "neon Tokyo, paper boats" --style "ink wash"
-  node scripts/dreamreel.mjs --idea "..." --no-music --no-audio   # images only
+  node scripts/dreamreel.mjs --idea "..." --no-audio   # images only
 
 Requirements:
   npm i -g @pollinations/cli@latest
@@ -62,12 +60,10 @@ const DEFAULTS = {
   imageModel: "tongyi-mai/z-image-turbo",
   ttsModel: "openai/tts-1",
   voice: "nova",
-  musicModel: "elevenlabs/music-v2",
   language: "auto",
   style: "",
   idea: "",
   audio: true,
-  music: false,
   dryRun: false,
   json: false,
   help: false,
@@ -93,10 +89,7 @@ function parseArgs(argv) {
     else if (arg === "--image-model") opts.imageModel = next();
     else if (arg === "--tts-model") opts.ttsModel = next();
     else if (arg === "--voice") opts.voice = next();
-    else if (arg === "--music-model") opts.musicModel = next();
     else if (arg === "--no-audio") opts.audio = false;
-    else if (arg === "--music") opts.music = true;
-    else if (arg === "--no-music") opts.music = false;
     else if (arg === "--dry-run") opts.dryRun = true;
     else if (arg === "--json") opts.json = true;
     else if (arg === "--help" || arg === "-h") opts.help = true;
@@ -180,7 +173,6 @@ Return ONLY a JSON object with exactly this shape:
   "language": "ISO code",
   "visual_style": "a reusable visual style string",
   "character_sheet": "a reusable description of the protagonist(s), wardrobe and palette",
-  "music_prompt": "a description for an instrumental 30-second score",
   "scenes": [
     {
       "beat": "what happens in this scene, one line",
@@ -260,10 +252,6 @@ function normalizeStory(story, opts) {
     character_sheet: String(
       story.character_sheet ||
         "the same protagonist, wardrobe and palette in every scene",
-    ).trim(),
-    music_prompt: String(
-      story.music_prompt ||
-        "gentle cinematic score, warm, curious, slow build, instrumental",
     ).trim(),
     scenes,
   };
@@ -373,35 +361,6 @@ function generateSpeech(text, outPath, opts) {
   return res.data?.path || outPath;
 }
 
-function generateMusic(prompt, outPath, opts) {
-  const res = runPolli(
-    [
-      "gen",
-      "audio",
-      prompt,
-      "--model",
-      opts.musicModel,
-      "--duration",
-      "30",
-      "--instrumental",
-      "--output",
-      outPath,
-    ],
-    { label: "music", allowFail: true },
-  );
-  if (!res.ok) {
-    if (/paid balance only/i.test(res.error)) {
-      console.error(
-        "    ! soundtrack skipped: this key only spends Quest balance; allow paid balance or leave music off.",
-      );
-    } else {
-      console.error(`    ! soundtrack skipped (${firstLine(res.error)})`);
-    }
-    return null;
-  }
-  return res.data?.path || outPath;
-}
-
 function firstLine(text) {
   return String(text || "").split("\n")[0].slice(0, 160);
 }
@@ -457,14 +416,14 @@ function writeStory(story, outDir, meta) {
     );
   });
 
-  if (meta.music) {
+  if (meta.musicPath) {
     lines.push(`## Soundtrack`, "", `[Theme](audio/theme.mp3)`, "");
   }
 
   lines.push(
     "---",
     "",
-    "Made with [Pollinations](https://pollinations.ai). The images, narration and music were generated through the `polli` CLI and are stored next to this file.",
+    "Made with [Pollinations](https://pollinations.ai). The images and narration were generated through the `polli` CLI and are stored next to this file. Drop `audio/theme.mp3` in this folder to loop your own soundtrack.",
     "",
   );
 
@@ -729,7 +688,7 @@ async function main() {
     console.log(`Idea:   ${opts.idea}`);
     console.log(`Scenes: ${opts.scenes}`);
     console.log(`Output: ${outDir}`);
-    console.log(`Models: ${opts.textModel} / ${opts.imageModel} / ${opts.ttsModel} / ${opts.musicModel}`);
+    console.log(`Models: ${opts.textModel} / ${opts.imageModel} / ${opts.ttsModel}`);
     console.log("\nStoryboard prompt:\n");
     console.log(buildStoryboardPrompt(opts));
     return;
@@ -774,13 +733,9 @@ async function main() {
     }
   }
 
-  let musicPath = null;
-  if (opts.music) {
-    console.error("Soundtrack...");
-    const themePath = join(outDir, "audio", "theme.mp3");
-    const actual = generateMusic(story.music_prompt, themePath, opts);
-    musicPath = actual ? relativeTo(outDir, actual) : null;
-  }
+  const themePath = join(outDir, "audio", "theme.mp3");
+  const musicPath = existsSync(themePath) ? "audio/theme.mp3" : null;
+  if (musicPath) console.error("Using your audio/theme.mp3 soundtrack.");
 
   const meta = {
     idea: opts.idea,
@@ -789,7 +744,6 @@ async function main() {
       storyboard: opts.textModel,
       image: opts.imageModel,
       narration: opts.audio ? opts.ttsModel : null,
-      music: opts.music && musicPath ? opts.musicModel : null,
     },
     musicPath,
   };
@@ -805,7 +759,6 @@ async function main() {
     out: outDir,
     player: join(outDir, "player.html"),
     story: join(outDir, "story.md"),
-    music: musicPath,
   };
 
   if (opts.json) {
