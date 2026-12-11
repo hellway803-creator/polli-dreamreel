@@ -1,0 +1,4 @@
+node_modules/
+dreamreel-out/
+*.log
+.DS_Store
